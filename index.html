@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4ead8">
+<meta name="color-scheme" content="light">
+<title>だるま落とし帖 — Daruma Otoshi</title>
+<meta name="description" content="積み木を小槌で抜いてだるまを落とさない縁日ゲーム。力加減の帯、揺れの安定度、3つの段と今日の一台、星と位つき。">
+<style>
+:root{
+  --paper:#f4ead8; --surface:#fffaf0; --surface2:#efe0c6; --ink:#2b2118; --muted:#6d5b47;
+  --aka:#c93a2e; --aka-dark:#9c2a20; --ai:#24506b; --ki:#d99a26; --midori:#3d7a52;
+  --outline:#d8c4a3; --focus:#24506b; --radius:16px;
+  --shadow:0 1px 2px rgba(80,55,20,.14),0 10px 28px rgba(80,55,20,.14);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;line-height:1.65;
+  background-image:radial-gradient(rgba(160,120,60,.13) 1px,transparent 1.4px);background-size:22px 22px}
+.skip{position:absolute;left:12px;top:-64px;z-index:20;background:var(--ink);color:#fff;padding:12px 18px;border-radius:0 0 12px 12px;min-height:48px;display:flex;align-items:center}
+.skip:focus{top:0}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 90px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px;margin:8px 0 18px}
+h1{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:clamp(30px,6vw,46px);margin:0;line-height:1.15;letter-spacing:.04em}
+h1 .en{display:block;font-size:12px;letter-spacing:.32em;color:var(--aka-dark);font-family:inherit;margin-top:6px}
+.lede{margin:0;color:var(--muted);max-width:34em}
+.rank{margin-left:auto;background:var(--ink);color:#f7ecd4;border-radius:14px;padding:10px 16px;text-align:center;box-shadow:var(--shadow)}
+.rank b{font-size:20px;display:block;line-height:1.3}
+.rank span{font-size:12px;opacity:.85}
+.layout{display:grid;grid-template-columns:minmax(300px,1.05fr) minmax(300px,.95fr);gap:18px;align-items:start}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.rank{margin-left:0}}
+.panel{background:var(--surface);border:1px solid var(--outline);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.panel h2{font-size:17px;margin:0 0 10px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.06em}
+.stage-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+.tab{min-height:48px;padding:8px 14px;border-radius:999px;border:2px solid var(--outline);background:var(--surface);color:var(--ink);font-weight:700}
+.tab[aria-pressed="true"]{background:var(--ai);border-color:var(--ai);color:#fff}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+.stall{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--outline);
+  background:linear-gradient(#f8eeda 0 68%,#d9b57e 68% 100%);min-height:480px}
+.noren{position:absolute;inset:0 0 auto 0;height:44px;display:flex}
+.noren i{flex:1;background:var(--ai);border-right:2px solid rgba(255,255,255,.25)}
+.noren i:nth-child(even){background:#2d6487}
+.tower-zone{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:190px}
+.tower{transform-origin:50% 100%;transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
+.daruma{display:block;margin:0 auto -6px;width:132px;height:auto;position:relative;z-index:2}
+.block{display:flex;align-items:center;justify-content:space-between;width:100%;height:44px;margin-top:3px;
+  border:2px solid rgba(43,33,24,.35);border-radius:8px;padding:0 14px;font-weight:800;font-size:17px;color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .35s ease,opacity .35s ease}
+.block small{font-size:12px;font-weight:700;background:rgba(255,255,255,.85);color:var(--ink);text-shadow:none;border-radius:999px;padding:1px 9px}
+.block.sel{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--aka)}
+.block.cracked{filter:brightness(.82) saturate(.6)}
+.block.fly{transform:translateX(150%) rotate(14deg);opacity:0}
+.c0{background:#c93a2e}.c1{background:#d99a26}.c2{background:#3d7a52}.c3{background:#24506b}.c4{background:#7a4a8c}
+.pedestal{width:230px;height:18px;margin:6px auto 0;background:#8a5a33;border-radius:4px;box-shadow:0 4px 0 #6d4525}
+.floor-label{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#5d4023;font-weight:700;font-size:13px}
+.mallet{position:absolute;right:8%;bottom:150px;font-size:54px;transform:rotate(-18deg);transition:transform .12s ease;pointer-events:none}
+.mallet.hit{transform:rotate(24deg) translateX(-26px)}
+.meter-wrap{margin-top:14px}
+.meter-label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--muted)}
+.meter{position:relative;height:34px;border:2px solid var(--ink);border-radius:10px;background:#fff;overflow:hidden;margin-top:4px}
+.zone{position:absolute;top:0;bottom:0;background:rgba(61,122,82,.35);border-left:2px dashed var(--midori);border-right:2px dashed var(--midori)}
+.needle{position:absolute;top:0;bottom:0;width:6px;background:var(--aka);left:0;border-radius:3px}
+.stability{height:18px}
+.stability .fill{position:absolute;inset:0 auto 0 0;background:var(--midori);transition:width .35s ease,background .35s ease}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.hit-btn{flex:1;min-height:60px;font-size:20px;font-weight:800;border:none;border-radius:14px;background:var(--aka);color:#fff;box-shadow:0 4px 0 var(--aka-dark)}
+.hit-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--aka-dark)}
+.hit-btn:disabled{opacity:.45;cursor:not-allowed}
+.ghost{min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid var(--outline);background:var(--surface);font-weight:700;color:var(--ink)}
+.result{min-height:3.2em;margin-top:12px;background:var(--surface2);border-radius:12px;padding:10px 14px;font-weight:700}
+.result .stars{color:var(--ki);font-size:20px;letter-spacing:.2em}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;text-align:center}
+.stats div{background:var(--surface2);border-radius:12px;padding:8px 4px}
+.stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--muted);font-weight:700}
+.howto{margin:0;padding-left:1.3em}
+.howto li{margin:.35em 0}
+kbd{background:var(--ink);color:#fff;border-radius:5px;padding:1px 7px;font-size:.85em;font-family:inherit}
+.record-list{list-style:none;margin:0;padding:0}
+.record-list li{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--outline);font-variant-numeric:tabular-nums}
+.record-list .st{color:var(--ki);letter-spacing:.15em}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:#fff;
+  padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:30;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+footer{margin-top:22px;color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+footer a{color:var(--ai);display:inline-flex;align-items:center;min-height:48px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<div class="wrap">
+<header>
+  <div>
+    <h1>だるま落とし帖<span class="en">DARUMA OTOSHI</span></h1>
+    <p class="lede">積み木を小槌で抜いて、だるまを台に残す縁日遊び。狙う木を選んで、力の針が緑の帯に入った瞬間に叩きます。</p>
+  </div>
+  <div class="rank" aria-label="現在の位"><span>位</span><b id="rankName">見習い</b><span id="rankStars">星 0 / 9</span></div>
+</header>
+
+<main id="main" class="layout">
+  <section class="panel" aria-labelledby="stallH">
+    <h2 id="stallH">屋台</h2>
+    <div class="stage-tabs" id="stageTabs" role="group" aria-label="段の選択"></div>
+    <div class="stall" id="stall">
+      <div class="noren" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="tower-zone">
+        <div class="tower" id="tower">
+          <svg class="daruma" viewBox="0 0 140 120" role="img" aria-label="だるま">
+            <ellipse cx="70" cy="64" rx="56" ry="54" fill="#c93a2e"/>
+            <ellipse cx="70" cy="66" rx="38" ry="36" fill="#f6e3c2"/>
+            <path d="M38 52 q10-12 24-4 M102 52 q-10-12-24-4" stroke="#2b2118" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <circle cx="52" cy="64" r="7" fill="#fff"/><circle cx="88" cy="64" r="7" fill="#fff"/>
+            <circle id="eyeL" cx="52" cy="64" r="3.4" fill="#2b2118"/><circle id="eyeR" cx="88" cy="64" r="3.4" fill="#2b2118"/>
+            <path d="M58 92 q12 8 24 0" stroke="#2b2118" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M30 96 q8 10 18 12 M110 96 q-8 10-18 12" stroke="#d99a26" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <text x="70" y="34" text-anchor="middle" font-size="17" font-weight="bold" fill="#f6e3c2">福</text>
+          </svg>
+          <div id="blocks"></div>
+        </div>
+        <div class="pedestal" aria-hidden="true"></div>
+      </div>
+      <div class="mallet" id="mallet" aria-hidden="true">🔨</div>
+      <p class="floor-label" id="floorLabel">狙う木を押して選んでください</p>
+    </div>
+
+    <div class="meter-wrap">
+      <div class="meter-label"><span>力加減（緑の帯がちょうどいい）</span><span id="powerVal">0</span></div>
+      <div class="meter" aria-hidden="true"><div class="zone" id="zone"></div><div class="needle" id="needle"></div></div>
+    </div>
+    <div class="meter-wrap">
+      <div class="meter-label"><span>安定度（0で倒れます）</span><span id="stabVal">100</span></div>
+      <div class="meter stability" aria-hidden="true"><div class="fill" id="stabFill" style="width:100%"></div></div>
+    </div>
+
+    <div class="controls">
+      <button class="hit-btn" id="hitBtn" type="button">叩く</button>
+      <button class="ghost" id="resetBtn" type="button">積み直す</button>
+      <button class="ghost" id="soundBtn" type="button" aria-pressed="true">音：入</button>
+    </div>
+    <p class="result" id="result" role="status" aria-live="polite"></p>
+    <div class="stats">
+      <div><b id="statLeft">5</b><span>残りの木</span></div>
+      <div><b id="statClean">0</b><span>きれいな一打</span></div>
+      <div><b id="statHits">0</b><span>叩いた回数</span></div>
+    </div>
+  </section>
+
+  <div>
+    <section class="panel" aria-labelledby="howH">
+      <h2 id="howH">遊び方</h2>
+      <ul class="howto">
+        <li>木を押して狙いを決めます（<kbd>↑</kbd><kbd>↓</kbd>でも選べます）。</li>
+        <li>力の針は左右に振れます。緑の帯の中で「叩く」（<kbd>Space</kbd>）と、きれいに抜けます。</li>
+        <li>弱いと木が少しだけずれ、次は抜けやすくなりますが揺れます。強すぎると大きく揺れます。</li>
+        <li>「重い」木は強い力、「滑る」木は帯が狭く、「軽い」木は弱めがちょうどいい塩梅です。</li>
+        <li>安定度は、きれいな一打で少し戻ります。全部抜けば段の制覇、星は安定度の残りで決まります。</li>
+      </ul>
+    </section>
+    <section class="panel" style="margin-top:18px" aria-labelledby="recH">
+      <h2 id="recH">記録帖</h2>
+      <ul class="record-list" id="recordList"></ul>
+      <div class="controls">
+        <button class="ghost" id="copyBtn" type="button">記録をコピー</button>
+        <button class="ghost" id="wipeBtn" type="button">記録を消す</button>
+      </div>
+      <p id="dailyNote" style="color:var(--muted);margin:10px 0 0"></p>
+    </section>
+  </div>
+</main>
+<footer>
+  <a href="https://studysaltmuse.github.io/">工房ハブへ戻る</a>
+  <span>記録はこのブラウザに保存されます。</span>
+</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/*PURE-START*/
+var STAGES=[
+ {id:"go",name:"五段の台",count:5,need:0,speed:0.9},
+ {id:"nana",name:"七段の台",count:7,need:1,speed:1.15},
+ {id:"kyu",name:"九段の台",count:9,need:2,speed:1.4},
+ {id:"today",name:"今日の一台",count:7,need:0,speed:1.2}
+];
+var KINDS={
+ light:{label:"軽い",lo:34,hi:62},
+ normal:{label:"ふつう",lo:48,hi:76},
+ heavy:{label:"重い",lo:62,hi:90},
+ slick:{label:"滑る",lo:54,hi:70}
+};
+var RANKS=[["見習い",0],["屋台の若衆",2],["小槌さばき",4],["縁日の顔",6],["だるま守り",8],["だるま落としの主",9]];
+function hashStr(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function localDateStr(d){d=d||new Date();var p=function(n){return String(n).padStart(2,"0")};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
+function isValidDateStr(s){
+  if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
+  var p=s.split("-").map(Number),d=new Date(p[0],p[1]-1,p[2]);
+  return d.getFullYear()===p[0]&&d.getMonth()===p[1]-1&&d.getDate()===p[2];
+}
+function buildBlocks(stageId,dateStr){
+  var st=STAGES.find(function(s){return s.id===stageId})||STAGES[0];
+  var r=rng(hashStr(stageId==="today"?("daruma-"+dateStr):("daruma-stage-"+stageId)));
+  var pool=stageId==="go"?["light","normal","normal","heavy"]
+    :stageId==="nana"?["light","normal","normal","heavy","slick"]
+    :["light","normal","heavy","slick","normal","heavy"];
+  var blocks=[];
+  for(var i=0;i<st.count;i++){
+    blocks.push({kind:pool[Math.floor(r()*pool.length)],cracked:false,gone:false});
+  }
+  return blocks;
+}
+function judgeHit(kind,power,cracked){
+  var k=KINDS[kind]||KINDS.normal;
+  var lo=cracked?Math.max(10,k.lo-22):k.lo, hi=k.hi;
+  if(power<lo)return{result:"weak",sway:Math.round(4+(lo-power)*0.18),lo:lo,hi:hi};
+  if(power<=hi){
+    var center=(lo+hi)/2,dist=Math.abs(power-center)/((hi-lo)/2);
+    return{result:dist<0.34?"perfect":"clean",sway:dist<0.34?0:Math.round(2+dist*4),lo:lo,hi:hi};
+  }
+  return{result:"strong",sway:Math.round(10+(power-hi)*0.85),lo:lo,hi:hi};
+}
+function starsFor(stability){return stability>=78?3:stability>=48?2:stability>0?1:0}
+function rankFor(totalStars){
+  var r=RANKS[0][0];
+  RANKS.forEach(function(x){if(totalStars>=x[1])r=x[0]});
+  return r;
+}
+function streakOf(days,todayStr){
+  var set={};days.forEach(function(d){set[d]=1});
+  var d=new Date(todayStr+"T00:00:00");
+  if(!set[todayStr])d.setDate(d.getDate()-1);
+  var n=0;
+  while(set[localDateStr(d)]){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+function sanitize(raw,todayStr){
+  var out={stars:{},bestStab:{},clears:0,topples:0,dailyDays:[],sound:true};
+  if(!raw||typeof raw!=="object")return out;
+  ["go","nana","kyu"].forEach(function(id){
+    var s=raw.stars&&raw.stars[id];
+    if(Number.isInteger(s)&&s>=1&&s<=3)out.stars[id]=s;
+    var b=raw.bestStab&&raw.bestStab[id];
+    if(Number.isInteger(b)&&b>=1&&b<=100&&out.stars[id])out.bestStab[id]=b;
+  });
+  if(Number.isInteger(raw.clears)&&raw.clears>=0&&raw.clears<=100000)out.clears=raw.clears;
+  if(Number.isInteger(raw.topples)&&raw.topples>=0&&raw.topples<=100000)out.topples=raw.topples;
+  if(Array.isArray(raw.dailyDays)){
+    var seen={};
+    raw.dailyDays.forEach(function(d){
+      if(isValidDateStr(d)&&d<=todayStr&&!seen[d]){seen[d]=1;out.dailyDays.push(d)}
+    });
+    out.dailyDays.sort();out.dailyDays=out.dailyDays.slice(-400);
+  }
+  if(typeof raw.sound==="boolean")out.sound=raw.sound;
+  return out;
+}
+/*PURE-END*/
+
+var KEY="daruma-otoshi-v1";
+var today=localDateStr();
+var save;
+try{save=sanitize(JSON.parse(localStorage.getItem(KEY)||"null"),today)}
+catch(e){save=sanitize(null,today)}
+var stageId="go",blocks=[],selected=0,stability=100,hits=0,cleanHits=0,finished=false,power=0,dir=1,lastTs=null;
+var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var $=function(id){return document.getElementById(id)};
+
+function persist(){
+  try{localStorage.setItem(KEY,JSON.stringify(save));return true}
+  catch(e){toast("記録を保存できませんでした");return false}
+}
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600);
+}
+function unlocked(st){
+  if(st.id==="today")return true;
+  if(st.need===0)return true;
+  var prev=STAGES[st.need-1];
+  return !!save.stars[prev.id];
+}
+function totalStars(){return ["go","nana","kyu"].reduce(function(a,id){return a+(save.stars[id]||0)},0)}
+
+function renderTabs(){
+  var box=$("stageTabs");box.innerHTML="";
+  STAGES.forEach(function(st){
+    var b=document.createElement("button");
+    b.type="button";b.className="tab";b.setAttribute("aria-pressed",String(st.id===stageId));
+    var lock=!unlocked(st);
+    b.disabled=lock;
+    b.textContent=st.name+(lock?"（前の段を制すると開きます）":"")+(save.stars[st.id]?" "+"★".repeat(save.stars[st.id]):"");
+    b.addEventListener("click",function(){stageId=st.id;startStage()});
+    box.appendChild(b);
+  });
+}
+function aliveBlocks(){return blocks.map(function(b,i){return i}).filter(function(i){return !blocks[i].gone})}
+function renderBlocks(keepFocus){
+  var box=$("blocks");box.innerHTML="";
+  var alive=aliveBlocks();
+  blocks.forEach(function(b,i){
+    if(b.gone)return;
+    var btn=document.createElement("button");
+    btn.type="button";
+    btn.className="block c"+(i%5)+(i===selected?" sel":"")+(b.cracked?" cracked":"");
+    btn.dataset.idx=i;
+    btn.setAttribute("aria-label",(alive.indexOf(i)+1)+"番目の木、"+KINDS[b.kind].label+(b.cracked?"、ずれている":"")+(i===selected?"、狙い中":""));
+    btn.innerHTML="<span>"+["一","二","三","四","五","六","七","八","九"][i]+"</span><small>"+KINDS[b.kind].label+(b.cracked?"・ずれ":"")+"</small>";
+    btn.addEventListener("click",function(){selected=i;renderBlocks(true);updateZone()});
+    box.appendChild(btn);
+  });
+  $("statLeft").textContent=alive.length;
+  $("statClean").textContent=cleanHits;
+  $("statHits").textContent=hits;
+  if(keepFocus){
+    var el=box.querySelector('[data-idx="'+selected+'"]');
+    if(el&&document.activeElement&&document.activeElement.classList.contains("block"))el.focus();
+  }
+}
+function updateZone(){
+  var b=blocks[selected];
+  if(!b||b.gone||finished){$("zone").style.left="0%";$("zone").style.width="0%";return}
+  var k=KINDS[b.kind],lo=b.cracked?Math.max(10,k.lo-22):k.lo;
+  $("zone").style.left=lo+"%";$("zone").style.width=(k.hi-lo)+"%";
+  $("floorLabel").textContent="狙い: "+KINDS[b.kind].label+"の木（帯は "+lo+"〜"+k.hi+"）";
+}
+function renderStability(){
+  $("stabVal").textContent=Math.max(0,Math.round(stability));
+  var f=$("stabFill");
+  f.style.width=Math.max(0,stability)+"%";
+  f.style.background=stability>=55?"var(--midori)":stability>=28?"var(--ki)":"var(--aka)";
+  var tilt=reduced?0:(100-stability)/100*5*(hits%2?1:-1);
+  $("tower").style.transform="rotate("+tilt.toFixed(2)+"deg)";
+}
+function renderRecords(){
+  $("rankName").textContent=rankFor(totalStars());
+  $("rankStars").textContent="星 "+totalStars()+" / 9";
+  var ul=$("recordList");ul.innerHTML="";
+  STAGES.slice(0,3).forEach(function(st){
+    var li=document.createElement("li");
+    var s=save.stars[st.id]||0;
+    li.innerHTML="<span>"+st.name+"</span><span class='st'>"+"★".repeat(s)+"☆".repeat(3-s)+"</span><span>"+
+      (save.bestStab[st.id]?"安定度ベスト "+save.bestStab[st.id]:"未制覇")+"</span>";
+    ul.appendChild(li);
+  });
+  var li2=document.createElement("li");
+  li2.innerHTML="<span>通算</span><span>制覇 "+save.clears+" 回</span><span>倒れた "+save.topples+" 回</span>";
+  ul.appendChild(li2);
+  var streak=streakOf(save.dailyDays,today);
+  $("dailyNote").textContent="今日の一台: "+(save.dailyDays.includes(today)?"制覇済み":"まだ")+
+    "／連続 "+streak+" 日／通算 "+save.dailyDays.length+" 日。積み方は日付で決まるので、明日は別の台です。";
+  $("soundBtn").textContent="音："+(save.sound?"入":"切");
+  $("soundBtn").setAttribute("aria-pressed",String(save.sound));
+}
+function startStage(){
+  blocks=buildBlocks(stageId,today);
+  selected=blocks.length-1;stability=100;hits=0;cleanHits=0;finished=false;
+  $("hitBtn").disabled=false;
+  $("result").textContent="狙う木を選んで、針が緑の帯に入ったら叩いてください。";
+  renderTabs();renderBlocks(false);updateZone();renderStability();renderRecords();
+}
+var audioCtx=null;
+function thock(good){
+  if(!save.sound)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type="triangle";o.frequency.value=good?520:180;
+    g.gain.setValueAtTime(.18,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.16);
+    o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.17);
+  }catch(e){}
+}
+function finish(cleared){
+  finished=true;$("hitBtn").disabled=true;
+  if(cleared){
+    var st=starsFor(stability);
+    save.clears++;
+    if(stageId==="today"){
+      if(!save.dailyDays.includes(today))save.dailyDays.push(today);
+      $("result").innerHTML="今日の一台を制覇しました。安定度 "+Math.round(stability)+"、きれいな一打 "+cleanHits+" 回。";
+    }else{
+      if(st>(save.stars[stageId]||0))save.stars[stageId]=st;
+      if(Math.round(stability)>(save.bestStab[stageId]||0))save.bestStab[stageId]=Math.round(stability);
+      $("result").innerHTML="制覇しました。<span class='stars'>"+"★".repeat(st)+"☆".repeat(3-st)+"</span> 安定度 "+
+        Math.round(stability)+"、きれいな一打 "+cleanHits+" 回。";
+    }
+    thock(true);
+  }else{
+    save.topples++;
+    $("tower").style.transform="rotate("+(reduced?0:38)+"deg)";
+    $("result").textContent="だるまが倒れてしまいました。「積み直す」で再挑戦できます。";
+    thock(false);
+  }
+  persist();renderTabs();renderRecords();
+}
+function hit(){
+  if(finished)return;
+  var b=blocks[selected];
+  if(!b||b.gone)return;
+  hits++;
+  var p=Math.round(power);
+  var j=judgeHit(b.kind,p,b.cracked);
+  var mallet=$("mallet");mallet.classList.add("hit");
+  setTimeout(function(){mallet.classList.remove("hit")},160);
+  if(j.result==="weak"){
+    b.cracked=true;
+    stability-=j.sway;
+    $("result").textContent="力 "+p+"、少し弱い。木がずれました（帯は "+Math.max(10,KINDS[b.kind].lo-22)+"〜"+KINDS[b.kind].hi+" に広がります）。安定度 -"+j.sway+"。";
+    thock(false);
+  }else{
+    var wasCracked=b.cracked;
+    b.gone=true;
+    if(j.result==="strong"){
+      stability-=j.sway;
+      $("result").textContent="力 "+p+"、強すぎ。木は飛びましたが大きく揺れました。安定度 -"+j.sway+"。";
+      thock(false);
+    }else{
+      cleanHits++;
+      stability=Math.min(100,stability+(j.result==="perfect"?7:3)-j.sway);
+      $("result").textContent=(j.result==="perfect"?"ど真ん中。":"きれいに抜けました。")+"力 "+p+(wasCracked?"（ずれた木を仕留めました）":"")+"。";
+      thock(true);
+    }
+    var alive=aliveBlocks();
+    if(alive.length)selected=alive[alive.length-1];
+  }
+  renderBlocks(true);updateZone();renderStability();
+  if(stability<=0){stability=0;renderStability();finish(false);return}
+  if(aliveBlocks().length===0)finish(true);
+}
+function tick(ts){
+  if(lastTs===null)lastTs=ts;
+  var dt=Math.min(50,ts-lastTs);lastTs=ts;
+  if(!finished){
+    var st=STAGES.find(function(s){return s.id===stageId});
+    var speed=(reduced?34:52)*st.speed*(1+ (blocks.length-aliveBlocks().length)*0.05);
+    power+=dir*speed*dt/1000;
+    if(power>=100){power=100;dir=-1}
+    if(power<=0){power=0;dir=1}
+    $("needle").style.left="calc("+power+"% - 3px)";
+    $("powerVal").textContent=Math.round(power);
+  }
+  requestAnimationFrame(tick);
+}
+$("hitBtn").addEventListener("click",hit);
+$("resetBtn").addEventListener("click",startStage);
+$("soundBtn").addEventListener("click",function(){save.sound=!save.sound;persist();renderRecords()});
+$("copyBtn").addEventListener("click",function(){
+  var lines=["だるま落とし帖の記録","位: "+rankFor(totalStars())+"（星 "+totalStars()+"/9）"];
+  STAGES.slice(0,3).forEach(function(st){
+    lines.push(st.name+": "+"★".repeat(save.stars[st.id]||0)+"☆".repeat(3-(save.stars[st.id]||0))+
+      (save.bestStab[st.id]?" 安定度ベスト "+save.bestStab[st.id]:""));
+  });
+  lines.push("通算 制覇 "+save.clears+" 回／倒れた "+save.topples+" 回");
+  lines.push("今日の一台 連続 "+streakOf(save.dailyDays,today)+" 日");
+  var text=lines.join("\n");
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){toast("記録をコピーしました")},
+      function(){toast("コピーできませんでした")});
+  }else toast("このブラウザではコピーできません");
+});
+var wipeArmed=false;
+$("wipeBtn").addEventListener("click",function(){
+  if(!wipeArmed){wipeArmed=true;$("wipeBtn").textContent="本当に消す（もう一度押す）";
+    setTimeout(function(){wipeArmed=false;$("wipeBtn").textContent="記録を消す"},4000);return}
+  wipeArmed=false;$("wipeBtn").textContent="記録を消す";
+  var keepSound=save.sound;
+  save=sanitize(null,today);save.sound=keepSound;
+  stageId="go";persist();startStage();toast("記録を消しました");
+});
+document.addEventListener("keydown",function(e){
+  if(e.key===" "&&!/BUTTON|INPUT|TEXTAREA|SELECT|A/.test(document.activeElement.tagName)){
+    e.preventDefault();hit();
+  }
+  if(e.key==="ArrowUp"||e.key==="ArrowDown"){
+    var alive=aliveBlocks();if(!alive.length)return;
+    var pos=alive.indexOf(selected);
+    pos=e.key==="ArrowUp"?Math.max(0,pos-1):Math.min(alive.length-1,pos+1);
+    selected=alive[pos];renderBlocks(true);updateZone();
+    if(document.activeElement&&document.activeElement.classList.contains("block"))e.preventDefault();
+  }
+});
+startStage();
+requestAnimationFrame(tick);
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
